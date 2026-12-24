@@ -1,0 +1,21 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "useDefineForClassFields": true,
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "resolveJsonModule": true,
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "noImplicitOverride": true,
+    "esModuleInterop": true,
+    "forceConsistentCasingInFileNames": true,
+    "skipLibCheck": true,
+    "baseUrl": ".",
+    "paths": {
+      "@zhiren-hub/contracts": ["packages/contracts/src/index.ts"],
+      "@zhiren-hub/matching": ["packages/matching/src/index.ts"],
+      "@zhiren-hub/design-tokens": ["packages/design-tokens/src/index.ts"]
+    }
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "jsx": "react-jsx",
+    "module": "ESNext",
+    "types": ["@tarojs/taro", "react", "node"]
+  },
+  "include": ["src", "config"]
+}

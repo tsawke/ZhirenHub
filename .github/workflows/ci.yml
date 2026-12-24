@@ -1,0 +1,65 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+
+jobs:
+  release-check:
+    name: Release check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - name: Install pnpm
+        uses: pnpm/action-setup@v6
+        with:
+          version: 9.15.4
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: pnpm
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Run release check and secret scan
+        run: pnpm ci:check
+        env:
+          VERSION_BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+
+  e2e:
+    name: E2E smoke
+    runs-on: ubuntu-latest
+    needs: release-check
+    steps:
+      - uses: actions/checkout@v6
+      - name: Install pnpm
+        uses: pnpm/action-setup@v6
+        with:
+          version: 9.15.4
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: pnpm
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Prepare database
+        run: pnpm db:reset
+      - name: Install Chromium
+        run: pnpm exec playwright install --with-deps chromium
+      - name: Start dev servers
+        run: |
+          pnpm dev > /tmp/zhirenhub-dev.log 2>&1 &
+          echo $! > /tmp/zhirenhub-dev.pid
+      - name: Wait for dev servers
+        run: node scripts/wait-for-ports.mjs 4000 5173 10086
+      - name: Run E2E
+        run: pnpm release:e2e
+      - name: Upload dev logs
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: dev-server-log
+          path: /tmp/zhirenhub-dev.log

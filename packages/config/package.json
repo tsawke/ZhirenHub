@@ -1,0 +1,9 @@
+{
+  "name": "@zhiren-hub/config",
+  "version": "0.10.5",
+  "private": true,
+  "type": "module",
+  "files": [
+    "tsconfig.strict.json"
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "name": "zhirenHubApi",
+  "version": "0.10.5",
+  "main": "index.js",
+  "dependencies": {
+    "exceljs": "4.4.0",
+    "fflate": "0.8.2",
+    "ws": "8.21.1",
+    "wx-server-sdk": "4.0.2"
+  }
+}

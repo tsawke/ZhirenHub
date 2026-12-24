@@ -1,0 +1,15 @@
+{
+  "appid": "touristappid",
+  "projectname": "ZhirenHub",
+  "miniprogramRoot": "dist/weapp/",
+  "cloudfunctionRoot": "cloudfunctions/",
+  "compileType": "miniprogram",
+  "setting": {
+    "urlCheck": false,
+    "es6": true,
+    "postcss": true,
+    "minified": true,
+    "enhance": true
+  },
+  "condition": {}
+}

@@ -1,0 +1,347 @@
+{
+  "prefix": "zhiren_",
+  "collections": [
+    {
+      "name": "zhiren_users",
+      "permission": "cloud-functions-only",
+      "indexes": ["status", "platformRole", "updatedAt"]
+    },
+    {
+      "name": "zhiren_auth_identities",
+      "permission": "cloud-functions-only",
+      "indexes": ["userId", "provider", "providerUserId"],
+      "compoundIndexes": [
+        {
+          "name": "provider_identity_unique",
+          "keys": { "provider": 1, "providerUserId": 1 },
+          "unique": true
+        }
+      ]
+    },
+    {
+      "name": "zhiren_student_profiles",
+      "permission": "cloud-functions-only",
+      "indexes": [
+        "userId",
+        "realName",
+        "province",
+        "gender",
+        "verificationStatus",
+        "verificationMethod",
+        "freshmanCohort",
+        "campusEmailHash",
+        "phoneLast4",
+        "updatedAt"
+      ],
+      "uniqueIndexes": ["userId", "campusEmailHash"]
+    },
+    {
+      "name": "zhiren_student_identities",
+      "permission": "cloud-functions-only",
+      "indexes": [
+        "userId",
+        "studentNumber",
+        "realName",
+        "nameNormalized",
+        "emailHash",
+        "idCardHash",
+        "idCardLast4",
+        "phoneHash",
+        "phoneLast4",
+        "verificationMethod",
+        "cohort",
+        "accountStatus"
+      ],
+      "uniqueIndexes": ["userId", "studentNumber", "idCardHash", "phoneHash"]
+    },
+    {
+      "name": "zhiren_freshman_eligibility",
+      "permission": "cloud-functions-only",
+      "indexes": [
+        "studentNumber",
+        "realName",
+        "nameNormalized",
+        "emailHash",
+        "idCardHash",
+        "idCardLast4",
+        "phoneHash",
+        "phoneLast4",
+        "cohort",
+        "active",
+        "expiresAt",
+        "boundUserId"
+      ],
+      "uniqueIndexes": ["studentNumber", "idCardHash", "phoneHash"]
+    },
+    {
+      "name": "zhiren_freshman_activation_codes",
+      "permission": "cloud-functions-only",
+      "indexes": [
+        "eligibilityId",
+        "studentNumber",
+        "cohort",
+        "codeHash",
+        "status",
+        "expiresAt",
+        "usedByUserId",
+        "createdAt"
+      ],
+      "uniqueIndexes": ["codeHash"],
+      "compoundIndexes": [
+        {
+          "name": "student_status_created",
+          "keys": { "studentNumber": 1, "status": 1, "createdAt": -1 }
+        },
+        {
+          "name": "eligibility_status",
+          "keys": { "eligibilityId": 1, "status": 1 }
+        }
+      ]
+    },
+    {
+      "name": "zhiren_email_verification_challenges",
+      "permission": "cloud-functions-only",
+      "indexes": ["userId", "emailHash", "identityHash", "purpose", "createdAt", "expiresAt", "consumedAt"],
+      "compoundIndexes": [
+        {
+          "name": "user_email_created",
+          "keys": { "userId": 1, "emailHash": 1, "createdAt": -1 }
+        }
+      ]
+    },
+    {
+      "name": "zhiren_verification_challenges",
+      "permission": "cloud-functions-only",
+      "indexes": ["purpose", "userId", "phoneHash", "identityHash", "createdAt", "expiresAt", "consumedAt"],
+      "compoundIndexes": [
+        {
+          "name": "user_phone_created",
+          "keys": { "userId": 1, "phoneHash": 1, "createdAt": -1 }
+        }
+      ]
+    },
+    {
+      "name": "zhiren_freshman_verification_reviews",
+      "permission": "cloud-functions-only",
+      "indexes": ["userId", "eligibilityId", "studentNumber", "status", "reviewedById", "createdAt"],
+      "compoundIndexes": [
+        {
+          "name": "status_created",
+          "keys": { "status": 1, "createdAt": -1 }
+        },
+        {
+          "name": "user_status",
+          "keys": { "userId": 1, "status": 1 }
+        }
+      ]
+    },
+    {
+      "name": "zhiren_consents",
+      "permission": "cloud-functions-only",
+      "indexes": ["userId", "policyKey", "acceptedAt", "revokedAt"],
+      "compoundIndexes": [
+        {
+          "name": "user_policy_unique",
+          "keys": { "userId": 1, "policyKey": 1 },
+          "unique": true
+        }
+      ]
+    },
+    {
+      "name": "zhiren_roommate_profiles",
+      "permission": "cloud-functions-only",
+      "indexes": ["userId", "status", "updatedAt"],
+      "uniqueIndexes": ["userId"]
+    },
+    {
+      "name": "zhiren_match_snapshots",
+      "permission": "cloud-functions-only",
+      "indexes": ["ownerId", "candidateId", "configurationVersion", "createdAt"],
+      "compoundIndexes": [
+        {
+          "name": "owner_candidate_config",
+          "keys": { "ownerId": 1, "candidateId": 1, "configurationVersion": 1 },
+          "unique": true
+        }
+      ]
+    },
+    {
+      "name": "zhiren_match_invitations",
+      "permission": "cloud-functions-only",
+      "indexes": ["requesterId", "recipientId", "status", "joinedGroupId", "respondedAt"]
+    },
+    {
+      "name": "zhiren_favorites",
+      "permission": "cloud-functions-only",
+      "indexes": ["ownerId", "targetId", "createdAt"],
+      "compoundIndexes": [
+        {
+          "name": "owner_target_unique",
+          "keys": { "ownerId": 1, "targetId": 1 },
+          "unique": true
+        }
+      ]
+    },
+    {
+      "name": "zhiren_blocks",
+      "permission": "cloud-functions-only",
+      "indexes": ["ownerId", "targetId", "createdAt"],
+      "compoundIndexes": [
+        {
+          "name": "owner_target_unique",
+          "keys": { "ownerId": 1, "targetId": 1 },
+          "unique": true
+        }
+      ]
+    },
+    {
+      "name": "zhiren_roommate_groups",
+      "permission": "cloud-functions-only",
+      "indexes": ["createdById", "status", "proposalId", "configurationVersion", "dormRoomId", "updatedAt"]
+    },
+    {
+      "name": "zhiren_roommate_group_memberships",
+      "permission": "cloud-functions-only",
+      "indexes": ["userId", "groupId", "status", "lockConfirmedAt", "updatedAt"],
+      "uniqueIndexes": ["userId"]
+    },
+    {
+      "name": "zhiren_dorm_room_claims",
+      "permission": "cloud-functions-only",
+      "indexes": ["cohort", "roomId", "areaId", "groupId", "status", "claimedAt"],
+      "uniqueIndexes": ["roomId", "groupId"]
+    },
+    {
+      "name": "zhiren_questionnaire_configs",
+      "permission": "cloud-functions-only",
+      "indexes": ["version", "cohort", "status", "publishedAt"],
+      "compoundIndexes": [
+        {
+          "name": "questionnaire_version_cohort",
+          "keys": { "version": 1, "cohort": 1 },
+          "unique": true
+        }
+      ]
+    },
+    {
+      "name": "zhiren_matching_configs",
+      "permission": "cloud-functions-only",
+      "indexes": ["version", "cohort", "status", "publishedAt"],
+      "compoundIndexes": [
+        {
+          "name": "matching_version_cohort",
+          "keys": { "version": 1, "cohort": 1 },
+          "unique": true
+        }
+      ]
+    },
+    {
+      "name": "zhiren_dorm_areas",
+      "permission": "cloud-functions-only",
+      "indexes": ["areaId", "cohort", "enabled", "order"],
+      "compoundIndexes": [
+        {
+          "name": "dorm_area_cohort",
+          "keys": { "areaId": 1, "cohort": 1 },
+          "unique": true
+        }
+      ]
+    },
+    {
+      "name": "zhiren_allocation_proposals",
+      "permission": "cloud-functions-only",
+      "indexes": ["cohort", "status", "configurationVersion", "dormArrangementId", "createdAt"]
+    },
+    {
+      "name": "zhiren_admin_accounts",
+      "permission": "cloud-functions-only",
+      "indexes": ["userId", "username", "identityHash", "identityType", "status", "isRoot"],
+      "uniqueIndexes": ["userId", "username", "identityHash"]
+    },
+    {
+      "name": "zhiren_admin_sessions",
+      "permission": "cloud-functions-only",
+      "indexes": ["accountId", "tokenHash", "expiresAt", "revokedAt"],
+      "uniqueIndexes": ["tokenHash"]
+    },
+    {
+      "name": "zhiren_admin_roles",
+      "permission": "cloud-functions-only",
+      "indexes": ["name", "systemRole", "isSystem"],
+      "uniqueIndexes": ["name", "systemRole"]
+    },
+    {
+      "name": "zhiren_admin_role_bindings",
+      "permission": "cloud-functions-only",
+      "indexes": ["accountId", "roleId"],
+      "compoundIndexes": [
+        {
+          "name": "admin_account_role_unique",
+          "keys": { "accountId": 1, "roleId": 1 },
+          "unique": true
+        }
+      ]
+    },
+    {
+      "name": "zhiren_admin_qualification_codes",
+      "permission": "cloud-functions-only",
+      "indexes": ["codeHash", "systemRole", "status", "expiresAt", "usedByUserId"],
+      "uniqueIndexes": ["codeHash"]
+    },
+    {
+      "name": "zhiren_admin_change_snapshots",
+      "permission": "cloud-functions-only",
+      "indexes": ["actorId", "targetType", "targetId", "createdAt"]
+    },
+    {
+      "name": "zhiren_export_jobs",
+      "permission": "cloud-functions-only",
+      "indexes": ["requestedById", "status", "dataset", "format", "fileId", "createdAt", "expiresAt"]
+    },
+    {
+      "name": "zhiren_organizations",
+      "permission": "cloud-functions-only",
+      "indexes": ["type", "scope", "recruitmentStatus"]
+    },
+    {
+      "name": "zhiren_organization_memberships",
+      "permission": "cloud-functions-only",
+      "indexes": ["organizationId", "departmentId", "userId", "role", "status"]
+    },
+    {
+      "name": "zhiren_work_records",
+      "permission": "cloud-functions-only",
+      "indexes": ["organizationId", "departmentId", "startAt", "type"]
+    },
+    {
+      "name": "zhiren_files",
+      "permission": "cloud-functions-only",
+      "indexes": ["organizationId", "folderId", "visibility", "status"]
+    },
+    {
+      "name": "zhiren_notifications",
+      "permission": "cloud-functions-only",
+      "indexes": ["userId", "readAt", "createdAt"]
+    },
+    {
+      "name": "zhiren_audit_logs",
+      "permission": "cloud-functions-only",
+      "indexes": ["actorId", "targetType", "targetId", "createdAt"]
+    },
+    {
+      "name": "zhiren_reports",
+      "permission": "cloud-functions-only",
+      "indexes": ["status", "targetUserId", "createdAt"]
+    },
+    {
+      "name": "zhiren_system_settings",
+      "permission": "cloud-functions-only",
+      "indexes": ["key", "updatedAt"]
+    },
+    {
+      "name": "zhiren_app_releases",
+      "permission": "cloud-functions-only",
+      "indexes": ["version", "date"]
+    }
+  ]
+}

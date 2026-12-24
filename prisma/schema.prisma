@@ -1,0 +1,809 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id          String    @id
+  displayName String
+  role        String    @default("STUDENT")
+  status      String    @default("ACTIVE")
+  demoLabel   String?
+  avatarSeed  String?
+  isDemo      Boolean   @default(true)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  deletedAt   DateTime?
+
+  studentProfile              StudentProfile?
+  studentIdentity             StudentIdentity?
+  adminAccount                AdminAccount?
+  authIdentities              AuthIdentity[]
+  consents                    ConsentRecord[]
+  roommateProfile             RoommateProfile?
+  requestedInvites            MatchInvitation[]            @relation("InvitationRequester")
+  receivedInvites             MatchInvitation[]            @relation("InvitationRecipient")
+  favorites                   UserFavorite[]               @relation("FavoriteOwner")
+  favoritedBy                 UserFavorite[]               @relation("FavoriteTarget")
+  blocks                      UserBlock[]                  @relation("BlockOwner")
+  blockedBy                   UserBlock[]                  @relation("BlockTarget")
+  reportsMade                 UserReport[]                 @relation("ReportReporter")
+  reportsReceived             UserReport[]                 @relation("ReportTarget")
+  memberships                 OrganizationMembership[]
+  workRecordsCreated          WorkRecord[]                 @relation("WorkRecordCreator")
+  filesUploaded               FileAsset[]                  @relation("FileUploader")
+  notifications               Notification[]
+  auditLogs                   AuditLog[]
+  emailChallenges             EmailVerificationChallenge[]
+  freshmanVerificationReviews FreshmanVerificationReview[]
+  adminChanges                AdminChangeSnapshot[]        @relation("AdminChangeActor")
+
+  @@index([role])
+  @@index([status])
+}
+
+model StudentIdentity {
+  id                 String    @id
+  userId             String    @unique
+  studentNumber      String    @unique
+  realName           String
+  campusEmailHash    String?   @unique
+  campusEmailMasked  String?
+  idCardHash         String?   @unique
+  idCardLast4        String?
+  phoneHash          String?   @unique
+  phoneLast4         String?
+  cohort             String
+  verificationMethod String    @default("ID_CARD")
+  status             String    @default("ACTIVE")
+  verifiedAt         DateTime?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([cohort, status])
+}
+
+model StudentProfile {
+  id                  String    @id
+  userId              String    @unique
+  grade               String?
+  college             String?
+  residentialCollege  String?
+  major               String?
+  intendedMajor       String?
+  intro               String?
+  realName            String?
+  province            String?
+  gender              String?
+  contactSettingsJson String    @default("{\"methods\":[],\"preferredType\":null,\"visibility\":\"VERIFIED_FRESHMEN\",\"consentedAt\":null}")
+  verificationStatus  String    @default("UNVERIFIED")
+  campusEmailHash     String?   @unique
+  campusEmailMasked   String?
+  phoneLast4          String?
+  verificationMethod  String?
+  freshmanCohort      String?
+  verifiedAt          DateTime?
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model FreshmanEligibility {
+  id                 String    @id
+  studentNumber      String    @unique
+  realName           String
+  nameNormalized     String
+  emailHash          String?   @unique
+  idCardHash         String?   @unique
+  idCardLast4        String?
+  phoneHash          String?   @unique
+  phoneLast4         String?
+  cohort             String
+  residentialCollege String    @default("致仁书院")
+  active             Boolean   @default(true)
+  expiresAt          DateTime?
+  boundUserId        String?   @unique
+  boundAt            DateTime?
+  source             String    @default("ADMIN_CSV")
+  importedAt         DateTime  @default(now())
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  @@index([cohort, active])
+  @@index([nameNormalized, cohort, active])
+}
+
+model EmailVerificationChallenge {
+  id                 String    @id
+  userId             String
+  purpose            String    @default("FRESHMAN_PHONE")
+  emailHash          String?
+  emailMasked        String?
+  phoneHash          String?
+  phoneLast4         String?
+  realNameNormalized String?
+  cohort             String
+  codeHash           String
+  attemptCount       Int       @default(0)
+  maxAttempts        Int       @default(5)
+  sentAt             DateTime  @default(now())
+  expiresAt          DateTime
+  consumedAt         DateTime?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@index([emailHash, createdAt])
+  @@index([phoneHash, createdAt])
+  @@index([expiresAt])
+}
+
+model FreshmanVerificationReview {
+  id             String    @id
+  userId         String
+  eligibilityId  String?
+  studentNumber  String
+  realName       String
+  nameNormalized String
+  reason         String
+  status         String    @default("PENDING")
+  reviewedById   String?
+  reviewNote     String?
+  reviewedAt     DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([status, createdAt])
+  @@index([userId, status])
+  @@index([studentNumber, status])
+}
+
+model FreshmanActivationCode {
+  id             String    @id
+  eligibilityId  String
+  studentNumber  String
+  realName       String
+  nameNormalized String
+  cohort         String
+  codeHash       String    @unique
+  status         String    @default("ACTIVE")
+  maxUses        Int       @default(1)
+  useCount       Int       @default(0)
+  expiresAt      DateTime?
+  usedAt         DateTime?
+  usedByUserId   String?
+  createdById    String
+  reason         String
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  @@index([studentNumber, status])
+  @@index([status, expiresAt])
+  @@index([eligibilityId, status])
+}
+
+model AdminQualificationCode {
+  id           String    @id
+  codeHash     String    @unique
+  label        String
+  systemRole   String
+  status       String    @default("ACTIVE")
+  maxUses      Int       @default(1)
+  useCount     Int       @default(0)
+  expiresAt    DateTime?
+  usedAt       DateTime?
+  usedByUserId String?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  @@index([status, expiresAt])
+  @@index([systemRole])
+}
+
+model AuthIdentity {
+  id             String   @id
+  userId         String
+  provider       String
+  providerUserId String
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerUserId])
+  @@index([userId])
+}
+
+model ConsentRecord {
+  id            String    @id
+  userId        String
+  policyKey     String
+  policyVersion String
+  acceptedAt    DateTime?
+  revokedAt     DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, policyKey])
+}
+
+model RoommateProfile {
+  id             String    @id
+  userId         String    @unique
+  status         String    @default("DRAFT")
+  nickname       String
+  schemaVersion  Int       @default(2)
+  answersJson    String
+  visibilityJson String
+  lockedGroupId  String?
+  publishedAt    DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+  deletedAt      DateTime?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([status])
+  @@index([lockedGroupId])
+}
+
+model MatchSnapshot {
+  id                   String   @id
+  ownerId              String
+  candidateId          String
+  score                Int
+  coverage             Float
+  reasonsJson          String
+  conflictsJson        String
+  dimensionsJson       String
+  configurationVersion String   @default("0.2.0")
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+
+  @@index([ownerId])
+  @@index([candidateId])
+}
+
+model MatchInvitation {
+  id            String    @id
+  requesterId   String
+  recipientId   String
+  status        String    @default("PENDING")
+  message       String?
+  joinedGroupId String?
+  respondedAt   DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  requester User @relation("InvitationRequester", fields: [requesterId], references: [id], onDelete: Cascade)
+  recipient User @relation("InvitationRecipient", fields: [recipientId], references: [id], onDelete: Cascade)
+
+  @@index([requesterId, status])
+  @@index([recipientId, status])
+  @@index([joinedGroupId])
+}
+
+model RoommateGroup {
+  id                   String    @id
+  title                String
+  status               String    @default("FORMING")
+  createdById          String
+  lockedAt             DateTime?
+  dormAreaId           String?
+  dormRoomId           String?   @unique
+  roomCode             String?
+  proposalId           String?
+  configurationVersion String?
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
+  deletedAt            DateTime?
+
+  members RoommateGroupMember[]
+
+  @@index([status])
+}
+
+model AdminAccount {
+  id                  String    @id
+  userId              String    @unique
+  username            String    @unique
+  passwordHash        String
+  totpSecretEncrypted String?
+  recoveryCodesJson   String    @default("[]")
+  status              String    @default("PENDING_TOTP")
+  failedAttempts      Int       @default(0)
+  lockedUntil         DateTime?
+  lastLoginAt         DateTime?
+  passwordChangedAt   DateTime  @default(now())
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+
+  user         User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  sessions     AdminSession[]
+  roleBindings AdminRoleBinding[]
+
+  @@index([status])
+}
+
+model AdminSession {
+  id                String    @id
+  accountId         String
+  tokenHash         String    @unique
+  csrfHash          String
+  ipHash            String?
+  userAgent         String?
+  reauthenticatedAt DateTime?
+  lastSeenAt        DateTime  @default(now())
+  expiresAt         DateTime
+  revokedAt         DateTime?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  account AdminAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@index([accountId, expiresAt])
+}
+
+model AdminRole {
+  id              String   @id
+  name            String   @unique
+  systemRole      String?  @unique
+  permissionsJson String
+  immutable       Boolean  @default(false)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  bindings AdminRoleBinding[]
+}
+
+model AdminRoleBinding {
+  id        String   @id
+  accountId String
+  roleId    String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  account AdminAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  role    AdminRole    @relation(fields: [roleId], references: [id], onDelete: Cascade)
+
+  @@unique([accountId, roleId])
+  @@index([roleId])
+}
+
+model QuestionnaireConfigVersion {
+  id             String    @id
+  version        String
+  cohort         String
+  status         String    @default("DRAFT")
+  definitionJson String
+  createdById    String?
+  publishedById  String?
+  publishedAt    DateTime?
+  archivedAt     DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  @@unique([version, cohort])
+  @@index([cohort, status])
+}
+
+model MatchingConfigVersion {
+  id                String    @id
+  version           String
+  cohort            String
+  status            String    @default("DRAFT")
+  configurationJson String
+  createdById       String?
+  publishedById     String?
+  publishedAt       DateTime?
+  archivedAt        DateTime?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  @@unique([version, cohort])
+  @@index([cohort, status])
+}
+
+model DormArea {
+  id        String   @id
+  cohort    String
+  code      String
+  name      String
+  capacity  Int      @default(0)
+  status    String   @default("OPEN")
+  sortOrder Int      @default(0)
+  notes     String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([cohort, code])
+  @@index([cohort, status, sortOrder])
+}
+
+model AllocationProposal {
+  id                    String    @id
+  cohort                String
+  status                String    @default("DRAFT")
+  configurationVersion  String
+  dormArrangementId     String?
+  score                 Int       @default(0)
+  unassignedUserIdsJson String    @default("[]")
+  constraintsJson       String    @default("{}")
+  createdById           String?
+  confirmedById         String?
+  confirmedAt           DateTime?
+  archivedAt            DateTime?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  groups AllocationProposalGroup[]
+
+  @@index([cohort, status])
+}
+
+model AllocationProposalGroup {
+  id                       String   @id
+  proposalId               String
+  memberIdsJson            String
+  averageScore             Int
+  lowestPairScore          Int
+  objectiveScore           Int
+  dormAreaIntersectionJson String   @default("[]")
+  recommendedDormJson      String?
+  assignedDormArea         String?
+  assignedDormRoomId       String?
+  roomCode                 String?
+  warningsJson             String   @default("[]")
+  sortOrder                Int      @default(0)
+  createdAt                DateTime @default(now())
+  updatedAt                DateTime @updatedAt
+
+  proposal AllocationProposal @relation(fields: [proposalId], references: [id], onDelete: Cascade)
+
+  @@index([proposalId, sortOrder])
+  @@index([assignedDormRoomId])
+}
+
+model ExportJob {
+  id               String    @id
+  actorId          String
+  dataset          String
+  format           String
+  status           String    @default("QUEUED")
+  filtersJson      String    @default("{}")
+  includeSensitive Boolean   @default(false)
+  purpose          String
+  storageKey       String?
+  fileHash         String?
+  errorMessage     String?
+  expiresAt        DateTime?
+  completedAt      DateTime?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  @@index([actorId, createdAt])
+  @@index([status])
+}
+
+model AdminChangeSnapshot {
+  id         String   @id
+  actorId    String
+  targetType String
+  targetId   String
+  reason     String
+  beforeJson String
+  afterJson  String
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  actor User @relation("AdminChangeActor", fields: [actorId], references: [id], onDelete: Restrict)
+
+  @@index([targetType, targetId])
+  @@index([actorId, createdAt])
+}
+
+model RoommateGroupMember {
+  id              String    @id
+  groupId         String
+  userId          String
+  role            String    @default("MEMBER")
+  lockConfirmedAt DateTime?
+  joinedAt        DateTime  @default(now())
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  group RoommateGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
+
+  @@unique([groupId, userId])
+  @@unique([userId])
+}
+
+model UserFavorite {
+  id        String   @id
+  ownerId   String
+  targetId  String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  owner  User @relation("FavoriteOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  target User @relation("FavoriteTarget", fields: [targetId], references: [id], onDelete: Cascade)
+
+  @@unique([ownerId, targetId])
+}
+
+model UserBlock {
+  id        String   @id
+  ownerId   String
+  targetId  String
+  reason    String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  owner  User @relation("BlockOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  target User @relation("BlockTarget", fields: [targetId], references: [id], onDelete: Cascade)
+
+  @@unique([ownerId, targetId])
+}
+
+model UserReport {
+  id            String   @id
+  reporterId    String
+  targetUserId  String
+  category      String
+  reason        String
+  status        String   @default("PENDING")
+  moderatorNote String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  reporter User @relation("ReportReporter", fields: [reporterId], references: [id], onDelete: Cascade)
+  target   User @relation("ReportTarget", fields: [targetUserId], references: [id], onDelete: Cascade)
+
+  @@index([status])
+  @@index([targetUserId])
+}
+
+model Organization {
+  id                String    @id
+  name              String
+  englishName       String?
+  shortName         String?
+  description       String
+  type              String
+  scope             String
+  contact           String?
+  recruitmentStatus String    @default("OPEN")
+  logoSeed          String?
+  themeColor        String
+  isDemo            Boolean   @default(true)
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+  deletedAt         DateTime?
+
+  departments  OrganizationDepartment[]
+  memberships  OrganizationMembership[]
+  joinRequests OrganizationJoinRequest[]
+  workRecords  WorkRecord[]
+  folders      FileFolder[]
+  files        FileAsset[]
+
+  @@index([type])
+  @@index([recruitmentStatus])
+}
+
+model OrganizationDepartment {
+  id             String    @id
+  organizationId String
+  name           String
+  description    String?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+  deletedAt      DateTime?
+
+  organization Organization             @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  memberships  OrganizationMembership[]
+  workRecords  WorkRecord[]
+
+  @@index([organizationId])
+}
+
+model OrganizationMembership {
+  id             String    @id
+  organizationId String
+  departmentId   String?
+  userId         String
+  role           String    @default("MEMBER")
+  status         String    @default("ACTIVE")
+  grade          String?
+  major          String?
+  internalNote   String?
+  joinedAt       DateTime  @default(now())
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+  deletedAt      DateTime?
+
+  organization Organization            @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  department   OrganizationDepartment? @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+  user         User                    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, userId])
+  @@index([departmentId])
+  @@index([role])
+  @@index([status])
+}
+
+model OrganizationJoinRequest {
+  id             String   @id
+  organizationId String
+  userId         String
+  status         String   @default("PENDING")
+  note           String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, status])
+  @@index([userId])
+}
+
+model WorkRecord {
+  id             String    @id
+  organizationId String
+  departmentId   String?
+  title          String
+  type           String
+  startAt        DateTime
+  endAt          DateTime
+  location       String?
+  ownerId        String?
+  summary        String
+  outcome        String?
+  followUps      String?
+  visibility     String    @default("ORGANIZATION")
+  status         String    @default("ACTIVE")
+  createdById    String
+  updatedById    String?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+  deletedAt      DateTime?
+
+  organization Organization            @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  department   OrganizationDepartment? @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+  createdBy    User                    @relation("WorkRecordCreator", fields: [createdById], references: [id], onDelete: Restrict)
+  participants WorkRecordParticipant[]
+
+  @@index([organizationId, type])
+  @@index([departmentId])
+  @@index([startAt])
+}
+
+model WorkRecordParticipant {
+  id           String   @id
+  workRecordId String
+  userId       String
+  role         String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  workRecord WorkRecord @relation(fields: [workRecordId], references: [id], onDelete: Cascade)
+
+  @@unique([workRecordId, userId])
+}
+
+model FileFolder {
+  id             String    @id
+  organizationId String?
+  parentId       String?
+  name           String
+  createdById    String
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+  deletedAt      DateTime?
+
+  organization Organization? @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+
+  @@index([organizationId])
+  @@index([parentId])
+}
+
+model FileAsset {
+  id              String    @id
+  filename        String
+  displayName     String
+  mimeType        String
+  size            Int
+  checksum        String
+  storageProvider String
+  storageKey      String
+  organizationId  String?
+  folderId        String?
+  uploaderId      String
+  visibility      String
+  status          String    @default("ACTIVE")
+  metadataJson    String
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+  deletedAt       DateTime?
+
+  organization Organization?    @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+  uploader     User             @relation("FileUploader", fields: [uploaderId], references: [id], onDelete: Restrict)
+  permissions  FilePermission[]
+
+  @@index([organizationId])
+  @@index([folderId])
+  @@index([visibility])
+  @@index([status])
+}
+
+model FilePermission {
+  id          String   @id
+  fileId      String
+  subjectType String
+  subjectId   String
+  permission  String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  file FileAsset @relation(fields: [fileId], references: [id], onDelete: Cascade)
+
+  @@index([fileId])
+  @@index([subjectType, subjectId])
+}
+
+model Notification {
+  id        String    @id
+  userId    String
+  type      String
+  title     String
+  body      String
+  linkType  String?
+  linkId    String?
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, readAt])
+  @@index([type])
+}
+
+model AuditLog {
+  id           String   @id
+  actorId      String?
+  action       String
+  targetType   String
+  targetId     String
+  metadataJson String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  actor User? @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([actorId])
+  @@index([targetType, targetId])
+  @@index([createdAt])
+}
+
+model SystemSetting {
+  id          String   @id
+  key         String   @unique
+  valueJson   String
+  description String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
